@@ -61,13 +61,14 @@ final class Firouza_Referral_Coupons {
 	}
 
 	public static function admin_menu() {
-		add_submenu_page(
-			'woocommerce',
+		add_menu_page(
 			'کدهای معرفی',
 			'کدهای معرفی',
 			'manage_woocommerce',
 			'firouza-referrals',
-			array( __CLASS__, 'render_admin' )
+			array( __CLASS__, 'render_admin' ),
+			'dashicons-groups',
+			56
 		);
 	}
 
@@ -80,8 +81,8 @@ final class Firouza_Referral_Coupons {
 		global $wpdb;
 		$rows = $wpdb->get_results( 'SELECT * FROM ' . self::table() . ' ORDER BY id DESC' );
 		?>
-		<div class="wrap">
-			<h1>مدیریت کدهای معرفی</h1>
+		<div class="wrap fr-admin">
+			<div class="fr-page-heading"><div class="fr-heading-icon"><span class="dashicons dashicons-groups"></span></div><div><h1>مدیریت کدهای معرفی</h1><p>صدور کد تخفیف، مدیریت معرف‌ها و بررسی عملکرد هر کد</p></div></div>
 			<?php if ( isset( $_GET['created'] ) ) : ?>
 				<div class="notice notice-success is-dismissible"><p>کد معرفی با موفقیت ساخته شد.</p></div>
 			<?php endif; ?>
@@ -92,12 +93,12 @@ final class Firouza_Referral_Coupons {
 				<div class="notice notice-error is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( $_GET['error'] ) ) ); ?></p></div>
 			<?php endif; ?>
 
-			<div class="card" style="max-width:900px;padding:18px;margin:18px 0">
-				<h2>صدور کد معرفی جدید</h2>
+			<div class="fr-panel fr-create-panel">
+				<div class="fr-panel-heading"><div><span class="fr-eyebrow">شروع همکاری</span><h2>صدور کد معرفی جدید</h2><p>مشخصات معرف و شرایط تخفیف را وارد کنید.</p></div><span class="dashicons dashicons-tag"></span></div>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					<input type="hidden" name="action" value="firouza_create_referrer">
 					<?php wp_nonce_field( 'firouza_create_referrer' ); ?>
-					<table class="form-table">
+					<table class="form-table fr-form-table">
 						<tr><th><label for="fr-name">نام معرف</label></th><td><input id="fr-name" name="name" type="text" class="regular-text" required></td></tr>
 						<tr><th><label for="fr-code">کد تخفیف</label></th><td><input id="fr-code" name="code" type="text" class="regular-text" required><p class="description">کد باید یکتا باشد؛ همین کد در صفحه تسویه‌حساب ووکامرس استفاده می‌شود.</p></td></tr>
 						<tr><th><label for="fr-discount">درصد تخفیف</label></th><td><input id="fr-discount" name="discount" type="number" min="0.01" max="100" step="0.01" required></td></tr>
@@ -107,8 +108,8 @@ final class Firouza_Referral_Coupons {
 				</form>
 			</div>
 
-			<h2>معرف‌ها و گزارش عملکرد</h2>
-			<table class="widefat striped">
+			<div class="fr-list-heading"><div><span class="fr-eyebrow">گزارش‌ها</span><h2>معرف‌ها و گزارش عملکرد</h2></div><span class="fr-list-caption">مدیریت و مشاهده آمار کدهای صادرشده</span></div>
+			<div class="fr-table-wrap"><table class="widefat striped fr-table">
 				<thead><tr><th>معرف</th><th>کد</th><th>تخفیف</th><th>محدودیت هر مشتری</th><th>مشتریان</th><th>سفارش موفق</th><th>مجموع خرید</th><th>وضعیت</th><th>جزئیات</th></tr></thead>
 				<tbody>
 				<?php if ( $rows ) : foreach ( $rows as $row ) :
@@ -157,9 +158,11 @@ final class Firouza_Referral_Coupons {
 					<tr><td colspan="9">هنوز کد معرفی صادر نشده است.</td></tr>
 				<?php endif; ?>
 				</tbody>
-			</table>
+			</table></div>
 		</div>
-		<style>.fr-details td{background:#f8f9fa}.fr-details table{max-width:100%}</style>
+		<style>
+.fr-admin{max-width:1500px;margin-top:22px;color:#1f2937}.fr-page-heading{display:flex;align-items:center;gap:16px;margin:18px 0 25px;padding:22px 26px;background:linear-gradient(120deg,#172554,#1e40af 58%,#2563eb);border-radius:16px;color:#fff;box-shadow:0 8px 24px rgba(30,64,175,.13)}.fr-heading-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:14px;background:rgba(255,255,255,.15)}.fr-heading-icon .dashicons{font-size:29px;width:29px;height:29px;color:#fff}.fr-page-heading h1{margin:0;color:#fff;font-size:23px;font-weight:700}.fr-page-heading p{margin:7px 0 0;color:rgba(255,255,255,.78);font-size:13px}.fr-panel{max-width:1000px;background:#fff;border:1px solid #e5eaf2;border-radius:15px;padding:24px 28px;margin:0 0 30px;box-shadow:0 4px 16px rgba(15,23,42,.035)}.fr-panel-heading,.fr-list-heading{display:flex;align-items:center;justify-content:space-between;gap:15px}.fr-panel-heading{padding-bottom:18px;border-bottom:1px solid #edf0f5}.fr-panel-heading h2,.fr-list-heading h2{margin:4px 0 0;font-size:18px;color:#172554}.fr-panel-heading p{margin:6px 0 0;color:#64748b;font-size:13px}.fr-panel-heading>.dashicons{font-size:30px;width:30px;height:30px;color:#2563eb;background:#eff6ff;padding:12px;border-radius:12px;box-sizing:content-box}.fr-eyebrow{font-size:11px;font-weight:700;color:#2563eb;letter-spacing:.3px}.fr-form-table{margin-top:12px}.fr-form-table th{width:220px;padding:17px 12px 17px 0;color:#334155;font-weight:600}.fr-form-table td{padding:12px 0}.fr-form-table input[type=text],.fr-form-table input[type=number]{min-height:39px;border:1px solid #dbe2ec;border-radius:8px;padding:5px 11px;max-width:360px;box-shadow:none}.fr-form-table input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.12)}.fr-form-table .description{color:#8491a5;margin-top:6px}.fr-create-panel .submit{padding-top:8px}.fr-create-panel .button-primary{background:#2563eb;border-color:#2563eb;border-radius:8px;padding:4px 20px;min-height:38px;font-weight:600}.fr-list-heading{margin:28px 0 14px}.fr-list-caption{font-size:12px;color:#8491a5}.fr-table-wrap{overflow-x:auto;background:#fff;border:1px solid #e5eaf2;border-radius:13px}.fr-table{border:0;box-shadow:none}.fr-table thead th{background:#f4f7fc;color:#475569;font-weight:700;padding:13px 11px;border-bottom:1px solid #e5eaf2}.fr-table tbody td{padding:13px 11px;vertical-align:middle}.fr-table tbody tr:nth-child(even){background:#fbfcfe}.fr-table .button{border-radius:7px}.fr-table .button-link-delete{color:#dc2626}.fr-details td{background:#f1f5fb!important;padding:18px!important}.fr-details table{max-width:100%;border:1px solid #e2e8f0}.fr-details table th{background:#e8eef8}.fr-admin .notice{border-radius:8px}@media(max-width:782px){.fr-page-heading{padding:17px}.fr-panel{padding:18px}.fr-panel-heading{align-items:flex-start}.fr-form-table th,.fr-form-table td{display:block;width:auto;padding:7px 0}.fr-form-table th{padding-top:15px}.fr-list-heading{align-items:flex-start;flex-direction:column}.fr-list-caption{display:none}}
+		</style>
 		<script>
 		document.addEventListener('click',function(e){
 			if(!e.target.classList.contains('fr-toggle')) return;
