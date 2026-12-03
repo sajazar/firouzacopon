@@ -180,7 +180,6 @@ final class Firouza_Referral_Coupons {
 		$coupon->set_usage_limit_per_user( $usage );
 		$coupon->set_description( 'کد معرفی: ' . $name );
 		$coupon->set_individual_use( true );
-		$coupon->set_meta_data( array( self::META_COUPON => 'yes' ) );
 		$coupon_id = $coupon->save();
 		if ( ! $coupon_id ) { self::redirect_error( 'ساخت کوپن ووکامرس ناموفق بود.' ); }
 		$inserted = $wpdb->insert(
