@@ -21,6 +21,7 @@ final class Firouza_Referral_Coupons {
 		add_action( 'admin_menu', array( __CLASS__, 'admin_menu' ) );
 		add_action( 'admin_post_firouza_create_referrer', array( __CLASS__, 'handle_create' ) );
 		add_action( 'admin_post_firouza_toggle_referrer', array( __CLASS__, 'handle_toggle' ) );
+		add_action( 'admin_post_firouza_delete_referrer', array( __CLASS__, 'handle_delete' ) );
 		add_action( 'woocommerce_order_status_processing', array( __CLASS__, 'attribute_order' ), 10 );
 		add_action( 'woocommerce_order_status_completed', array( __CLASS__, 'attribute_order' ), 10 );
 		add_action( 'woocommerce_checkout_order_processed', array( __CLASS__, 'attribute_order' ), 20 );
@@ -84,6 +85,9 @@ final class Firouza_Referral_Coupons {
 			<?php if ( isset( $_GET['created'] ) ) : ?>
 				<div class="notice notice-success is-dismissible"><p>کد معرفی با موفقیت ساخته شد.</p></div>
 			<?php endif; ?>
+			<?php if ( isset( $_GET['deleted'] ) ) : ?>
+				<div class="notice notice-success is-dismissible"><p>معرف و کد تخفیف مرتبط با آن حذف شدند.</p></div>
+			<?php endif; ?>
 			<?php if ( isset( $_GET['error'] ) ) : ?>
 				<div class="notice notice-error is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( $_GET['error'] ) ) ); ?></p></div>
 			<?php endif; ?>
@@ -128,6 +132,12 @@ final class Firouza_Referral_Coupons {
 								<input type="hidden" name="referrer_id" value="<?php echo esc_attr( $row->id ); ?>">
 								<?php wp_nonce_field( 'firouza_toggle_' . $row->id ); ?>
 								<button class="button" type="submit"><?php echo 'active' === $row->status ? 'غیرفعال‌سازی' : 'فعال‌سازی'; ?></button>
+							</form>
+							<form style="display:inline" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" onsubmit="return confirm('با حذف این معرف، کد تخفیف و سوابق انتساب مشتریان و سفارش‌های او نیز حذف می‌شود. ادامه می‌دهید؟');">
+								<input type="hidden" name="action" value="firouza_delete_referrer">
+								<input type="hidden" name="referrer_id" value="<?php echo esc_attr( $row->id ); ?>">
+								<?php wp_nonce_field( 'firouza_delete_' . $row->id ); ?>
+								<button class="button button-link-delete" type="submit">حذف معرف</button>
 							</form>
 						</td>
 					</tr>
@@ -219,6 +229,59 @@ final class Firouza_Referral_Coupons {
 			}
 		}
 		wp_safe_redirect( admin_url( 'admin.php?page=firouza-referrals' ) );
+		exit;
+	}
+
+
+	public static function handle_delete() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) { wp_die( 'دسترسی غیرمجاز' ); }
+		$id = isset( $_POST['referrer_id'] ) ? absint( $_POST['referrer_id'] ) : 0;
+		check_admin_referer( 'firouza_delete_' . $id );
+		if ( ! $id ) { self::redirect_error( 'شناسه معرف معتبر نیست.' ); }
+
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . self::table() . ' WHERE id=%d', $id ) );
+		if ( ! $row ) { self::redirect_error( 'معرف موردنظر پیدا نشد.' ); }
+
+		// Remove the WooCommerce coupon belonging to this referrer.
+		if ( $row->coupon_id && class_exists( 'WC_Coupon' ) ) {
+			$coupon = new WC_Coupon( $row->coupon_id );
+			if ( $coupon->get_id() ) { $coupon->delete( true ); }
+		}
+
+		// Remove permanent attribution from customer accounts.
+		$users = get_users( array(
+			'fields' => 'ID',
+			'number' => -1,
+			'meta_key' => self::META_REFERRER,
+			'meta_value' => (string) $id,
+		) );
+		foreach ( $users as $user_id ) {
+			delete_user_meta( $user_id, self::META_REFERRER );
+		}
+
+		// Remove attribution from orders using WooCommerce CRUD (HPOS compatible).
+		$orders = wc_get_orders( array(
+			'limit' => -1,
+			'return' => 'objects',
+			'meta_key' => self::META_REFERRER,
+			'meta_value' => (string) $id,
+			'status' => array_keys( wc_get_order_statuses() ),
+		) );
+		foreach ( $orders as $order ) {
+			$order->delete_meta_data( self::META_REFERRER );
+			$order->save();
+		}
+
+		// Remove guest-customer attribution options associated with this referrer.
+		$wpdb->query( $wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND option_value = %s",
+			$wpdb->esc_like( 'firouza_email_ref_' ) . '%',
+			(string) $id
+		) );
+
+		$wpdb->delete( self::table(), array( 'id' => $id ), array( '%d' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=firouza-referrals&deleted=1' ) );
 		exit;
 	}
 
